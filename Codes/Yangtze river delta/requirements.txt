@@ -1,0 +1,7 @@
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+torch==2.15.0
+
+# 160-bit interval verification
+python-flint>=0.9
