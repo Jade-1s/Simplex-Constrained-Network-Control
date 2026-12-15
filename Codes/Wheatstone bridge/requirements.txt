@@ -1,0 +1,10 @@
+numpy
+scipy
+matplotlib>=3.5
+clarabel==0.11.1
+
+# Shared oracle stability LMI
+cvxpy>=1.6,<2
+
+# 160-bit interval verification
+python-flint>=0.9

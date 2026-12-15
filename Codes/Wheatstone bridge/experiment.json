@@ -1,0 +1,10 @@
+{
+  "name": "wheatstone",
+  "training_count": 50,
+  "test_count": 50,
+  "paths_per_start": 10,
+  "test_steps": 50,
+  "checkpoints": [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000],
+  "xing_trajectories": 1,
+  "jobs": 7
+}
