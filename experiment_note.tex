@@ -1,0 +1,1269 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=.88in,right=.88in,top=.76in,bottom=.78in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,mathtools,booktabs,tabularx,longtable,graphicx,tikz-network}
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{corollary}[proposition]{Corollary}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Numerical Examples}}
+\newcommand*{\NetworkLabelFont}{\fontfamily{ptm}\fontsize{7}{8}\selectfont}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\col}{\operatorname{col}}
+\newcommand{\svec}{\operatorname{svec}}
+\newcommand{\sym}{\operatorname{sym}}
+\newcommand{\T}{\mathsf T}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\pagestyle{plain}
+\begin{document}
+\begingroup
+\setlength{\parskip}{2pt plus 1pt minus 1pt}
+\setlength{\topsep}{4pt plus 1pt minus 1pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{center}
+ {\LARGE\bfseries Numerical Examples\par}
+\end{center}
+
+\section{Two-Source Wheatstone Bridge}
+\subsection{Network Setup}\label{sec:wheatstone-setup}
+The Wheatstone bridge in Figure~\ref{fig:wheatstone-network} has five links and two sources.
+The state $x_j(t)$ is the load on link $j$. The source splits $u_1(t),u_2(t)$ lie in $\Delta_1$,
+where $\Delta_{k-1}=\{u\in\R^k_{\ge0}:\mathbf1^\top u=1\}$.
+
+\begin{center}
+\refstepcounter{figure}\label{fig:wheatstone-network}
+% Use the network palette from the main paper.
+\begingroup
+\renewcommand*{\EdgeTextFont}{\NetworkLabelFont}
+\resizebox{.35\linewidth}{!}{%
+\begin{tikzpicture}[scale=0.8,transform shape]
+  \tikzset{
+    network label/.style={font=\EdgeTextFont,scale=0.98},
+    EdgeLabelStyle/.append style={network label,shape=rectangle,inner sep=0.7pt,fill=white}
+  }
+  \Vertex[x=-0.5,style={color=white},size=0.1]{A}
+  \Vertex[x=1,fontscale=1,size=0.1]{B}
+  \Vertex[x=2.5,y=1,fontscale=1,size=0.1]{C}
+  \Vertex[x=2.5,y=-1,fontscale=1,size=0.1]{D}
+  \Vertex[x=4,fontscale=1,size=0.1]{E}
+  \Vertex[x=2.5,y=1.8,style={color=white},size=0.1]{F}
+  \Edge[Direct,fontscale=1.2](A)(B)
+  \Edge[Direct,label={link~1},position={above left}](B)(C)
+  \Edge[Direct,label={link~2},position={below left}](B)(D)
+  \Edge[Direct,label={link~3}](C)(D)
+  \Edge[Direct,label={link~4},position={above right}](C)(E)
+  \Edge[Direct,label={link~5},position={below right}](D)(E)
+  \Edge[Direct,fontscale=1.2](F)(C)
+  \node[network label,anchor=south east,align=center] at (0.92,0.05) {Source 1 of incoming\\jobs/customers};
+  \node[network label,anchor=south,align=center] at (2.5,1.82) {Source 2 of incoming\\jobs/customers};
+\end{tikzpicture}%
+}
+\endgroup\par
+{\small Figure~\thefigure: Two-source Wheatstone bridge.}
+\end{center}
+
+\begingroup
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\textbf{Dynamics.} With $u(t)=\col_s u_s(t)$ and $e_i$ the $i$th column of $I_5$,
+\begin{equation}
+ x(t+1)=A(t)x(t)+B(t)u(t),\qquad B(t)=[b_1(t)E_1,b_2(t)E_2],
+ \label{eq:plant}
+\end{equation}
+\[
+ E_1=[e_1,e_2],\qquad E_2=[e_3,e_4],\qquad B^\star=\E[B(t)]=[2E_1,4E_2].
+\]
+\textbf{Source inflows.} The triples $(\xi,z_1,z_2)$ are i.i.d.\ over time with independent components.
+Both $z_1$ and $z_2$ are uniform on $[-1,1]$. Suppressing $t$, we have
+\begin{equation}
+ b_1=2+z_1,\quad b_2=4+0.3(z_1+z_2),\quad
+ b^\star=\E[b]=(2,4)^\top,\quad
+ C_b=\operatorname{Cov}(b)=\begin{bmatrix}1/3&1/10\\1/10&3/50\end{bmatrix}.
+ \label{eq:infl}
+\end{equation}
+
+\subsubsection{State Matrix Parameters}\label{sec:wheatstone-matrix}
+\[
+ A^\star=\E[A(t)]=
+ \begin{bmatrix}
+ 0.7&0&0&0&0\\
+ 0&0.6&0&0&0\\
+ 0.1&0&0.8&0&0\\
+ 0.3&0&0&0.3&0\\
+ 0&1&0.5&0&0.6
+ \end{bmatrix}.
+\]
+
+\subsubsection{Matrix Uncertainty}\label{sec:wheatstone-uncertainty}
+\[
+ A(t)=A^\star+\xi(t)D,\qquad
+ D=\begin{bmatrix}
+ -1&0&0&0&0\\
+ 0&0&0&0&0\\
+ -0.1&0&0&0&0\\
+ 2.3&0&0&2.95&0\\
+ 0&0&0&0&0
+ \end{bmatrix},\qquad
+ \begin{aligned}
+ \Pr(\xi=-0.1)&=0.7,\\
+ \Pr(\xi=0)&=0.1,\\
+ \Pr(\xi=0.35)&=0.2.
+ \end{aligned}
+\]
+
+\subsubsection{MPC Parameters}\label{sec:wheatstone-cost}
+The controller observes $x(t)$ and selects $u(t)$ before $A(t)$ and $b(t)$ are drawn.
+The stage and terminal costs are $\ell(x,u)=x^\top Qx+u^\top Ru$ and $x^\top P_f x$, respectively.
+\[
+ H=5,\qquad Q=P_f=\diag(1,2,1,4,2),\qquad R=0_{4\times4}.
+\]
+\par\endgroup
+
+\newpage
+\endgroup
+\subsection{Assumption Verification}
+\textbf{Assumption 1.}
+The triples $(\xi,z_1,z_2)$ are i.i.d.\ over time. Their compact support contains
+$(0,0,0)$, so the joint support of $(A(t),b(t))$ contains $(A^\star,b^\star)$.
+All three possible matrices $A(t)$ are entrywise nonnegative. The inflows have supports
+$[1,3]$ and $[3.4,4.6]$. The learner knows $E_1,E_2$ and the 16 structural zeros of
+$A(t)$. All first and second moments involving these zeros vanish. The other
+moments and the joint support are unknown to the learner.
+
+\textbf{Assumptions 2 and 3.1.} Let $g_1=e_1-e_2$, $g_2=e_3-e_4$, and
+$G=[g_1,g_2]$. For the block-diagonal simplex tangent basis
+$O=\operatorname{blkdiag}(o,o)$ with $o=(1,-1)^\top/\sqrt2$,
+$B^\star O=G\diag(2,4)/\sqrt2$. The corresponding unscaled minor is
+\[
+ \det[\,g_1,\ g_2,\ A^\star g_1,\ A^\star g_2,\ (A^\star)^2g_1\,]=-11/1000.
+\]
+Thus the tangent controllability matrix has full row rank at $N_\ell=3$.
+Two steps supply only four columns. The lower triangular $A^\star$ has
+$\rho(A^\star)=0.8$.
+
+\textbf{Assumption 3.2.} Corollary~\ref{cor:oracle} in Appendix~\ref{app:oracle} gives
+$C_{\rm st}=14$ and $\rho_{\rm st}=0.98$.
+
+\begingroup
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\subsection{Ablation Study}\label{sec:wheatstone-ablation}
+We assess how flow conservation and network structure affect the accuracy of
+first- and second-moment estimates on the Wheatstone bridge.
+
+\textbf{Joint-moment estimator.}
+Let $c(i)\in\R^{11}$ collect the nine allowed entries of $A(i)$ in column-major order
+and the two source inflows. Write $\theta^\star=\E[c(i)]$ and $S^\star=\E[c(i)c(i)^\top]$.
+With link weights $w=(10,15,15,5,6)^\top$, flow conservation on links 1--3 gives
+\[
+ (Cc(i))_j=\sum_{\ell=1}^5 \frac{w_\ell}{w_j}A_{\ell j}(i)=1,
+ \qquad j=1,2,3.
+\]
+Set $\tilde O=[u_c,O]$ with $u_c=\tfrac12\mathbf1_4$ and define $L_j$ by
+$[A(i),B(i)\tilde O]=\sum_j c_j(i)L_j$.
+In scaled symmetric coordinates, $\T(S)\in\R^{15\times36}$ represents
+$Z\mapsto\sum_{j,k}S_{jk}L_j Z L_k^\top$. Write $\T^\star=\T(S^\star)$.
+For transition $i$, set $d_i=\sqrt{3+\|x(i)\|_2^2}$ and $y_i=x(i+1)/d_i$.
+Column $j$ of the design matrix $F_i=\tilde F_i^{(1)}$ is
+$L_j\col(x(i),\tilde O^\top u(i))/d_i$.
+The constrained joint-moment estimator solves
+\begin{equation}
+\begin{aligned}
+ \min_{\theta,S}\;&\lambda(\|\theta\|_2^2+\|\T(S)\|_F^2)
+ +\sum_{i=0}^{t-1}\bigl(\|y_i-F_i\theta\|_2^2
+      +\|y_i y_i^\top-F_iSF_i^\top\|_F^2\bigr),\\
+ \text{subject to }&\quad \theta\ge0,\quad C\theta=\mathbf1_3,\quad
+ CS=\mathbf1_3\theta^\top,\quad
+ \begin{bmatrix}1&\theta^\top\\\theta&S\end{bmatrix}\succeq0 .
+\end{aligned}
+\label{eq:fit}
+\end{equation}
+
+
+\textbf{Ablation groups.}
+Group~(i) imposes both flow conservation and network structure.
+Group~(ii) uses conservation only, group~(iii) uses structure only, and group~(iv) uses neither.
+The structured fits set forbidden transfers to zero and use one demand coefficient per source.
+All four groups require nonnegative means for the entries of $A$ and $B$ and
+a positive semidefinite moment matrix, with $\lambda=10^{-3}$.
+
+\textbf{Training data.}
+We use 50 Joint-moment MPC trajectories of 5,000 steps each from
+Section~\ref{sec:comparison}, with $N_{\rm blklen}=6$. At each checkpoint
+$t=500,1{,}000,\ldots,5{,}000$, group~(i) uses the saved online estimate.
+We refit groups~(ii)--(iv) on the same first $t$ transitions of each trajectory.
+
+\textbf{Error metrics.}
+We report relative errors as percentages. For the first moment, we use
+\[
+ \|[A,B\tilde O]\|_W^2=\|A\|_F^2+\|B\tilde O W^{1/2}\|_F^2,\qquad
+ W=\tfrac23 I_3.
+\]
+For structured fits, this equals the Euclidean norm of the 11 coefficients.
+Groups~(ii) and~(iv) also use this weighted norm in the first-moment penalty.
+For the raw second-moment operator $\T$, we use the Frobenius norm.
+
+\par\endgroup
+\newpage
+\textbf{Results.}
+Group~(i) has the lowest mean error for both moments at all ten checkpoints
+(Table~\ref{tab:wheatstone-ablation} and Figure~\ref{fig:wheatstone-ablation}).
+Without structure, the mean second-moment error stays above $74\%$.
+At 5,000 steps, adding structure to group~(ii) reduces the first- and
+second-moment errors by 3.98 and 67.91 percentage points, respectively.
+Adding conservation to group~(iii) reduces them by 0.66 and 2.79 percentage points.
+
+\begingroup
+\setlength{\intextsep}{6pt}
+\begin{table}[!ht]
+\centering
+% Source: Wheatstone_ablation_comparison.csv (run aa2250824fdafdd3)
+\caption{Wheatstone identification ablation. Entries give the mean $\pm$ one standard error ($s/\sqrt{50}$).
+The differences reported in the text use unrounded means.}
+\label{tab:wheatstone-ablation}
+\vspace{3pt}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}r*{8}{@{\extracolsep{\fill}\hspace{2\tabcolsep}}r@{\extracolsep{0pt}\,$\pm$\,}l}@{}}
+\toprule
+ & \multicolumn{8}{c}{First-moment error (\%)} & \multicolumn{8}{c}{Second-moment error (\%)} \\
+\cmidrule(lr){2-9}\cmidrule(l){10-17}
+Steps & \multicolumn{2}{c}{(i)} & \multicolumn{2}{c}{(ii)}
+ & \multicolumn{2}{c}{(iii)} & \multicolumn{2}{c}{(iv)}
+ & \multicolumn{2}{c}{(i)} & \multicolumn{2}{c}{(ii)}
+ & \multicolumn{2}{c}{(iii)} & \multicolumn{2}{c}{(iv)} \\
+\midrule
+\csname @@input\endcsname wheatstone_joint_identification_ablation/common_group_i_5000/prefixes/table_rows.tex
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{output/pdf/table_1a_wheatstone_ablation_bars_panels.pdf}
+\caption{Wheatstone identification errors from Table~\ref{tab:wheatstone-ablation}.
+Bars show means across 50 trajectories. Error bars indicate one standard error.
+Both vertical axes start at zero.}
+\label{fig:wheatstone-ablation}
+\end{figure}
+\par\endgroup
+
+\clearpage
+\subsection{Control Comparison}\label{sec:comparison}
+We compare Mean-only MPC, Xing MALS and Joint-moment MPC on the Wheatstone bridge
+using the MPC parameters in Section~\ref{sec:wheatstone-cost}.
+
+\textbf{Methods.}
+All three methods impose weighted flow conservation, use the known network structure
+and set $\lambda=10^{-3}$. Mean-only MPC retains only the first-moment terms
+in \eqref{eq:fit}, subject to $\theta\ge0$ and $C\theta=\mathbf1_{3}$.
+\hyperlink{wheatstone-xing-fit}{Xing MALS} estimates the two moments in separate stages.
+Joint-moment MPC uses the estimator from group~(i) in Section~\ref{sec:wheatstone-ablation}.
+
+\textbf{Paired MPC training.}
+We draw 50 independent initial states uniformly from $[0,10]^{5}$.
+From each state, Mean-only MPC and Joint-moment MPC run for 5,000 steps
+with the same plant disturbances and exploration draws. Both start with equal
+splits before exploration and refit their models by ADMM after each transition
+(Algorithm~1 of the main paper). Each block of $N_{\rm blklen}=6$ steps starting at $s$ is
+exploratory with probability $(1+s/200)^{-1/3}$. During exploration, each source
+mixes its MPC split equally with a fresh independent uniform draw from its
+simplex at every step. We report results at $t=500,1{,}000,\ldots,5{,}000$ training steps.
+
+\textbf{Xing MALS training.}
+From each of the same 50 initial states, we collect one continuous 5,000-step
+open-loop trajectory using the same plant disturbances as in MPC training.
+At each step, we draw the split fractions independently for the two sources using beta distributions.
+The input schedule repeats every 50 steps. For each source and each step of the
+schedule, the mean is uniform on $[0.1,0.9]$ and the concentration is log-uniform on $[0.5,5]$.
+At budget $t$, we fit one model per initial state using the first $t$ transitions.
+
+\hypertarget{wheatstone-xing-fit}{\textbf{Xing MALS estimation.}}
+We adapt the multiple-trajectory averaging least squares (MALS)
+method of Xing et al.\footnote{Y. Xing et al., \emph{Identification of linear systems with multiplicative noise from multiple trajectory data}, Automatica 144, 110486, 2022, Algorithm~1. \href{https://doi.org/10.1016/j.automatica.2022.110486}{doi:10.1016/j.automatica.2022.110486}.} With one path per initial state, the state moment estimates at step $q$ are
+$x_q$ and $x_qx_q^\top$. For $p_q=(u_{1,1}(q),u_{2,1}(q))^\top$, set
+$z_q=\col(1,(2p_q-\mathbf1)/\sqrt2)$. The input law gives
+$\nu_q=\E[z_q]$ and $\E[z_qz_q^\top]$. The second regression uses
+$\widehat W_q=x_q\nu_q^\top$.
+
+Both regressions use unnormalized moments. The first fits $\theta\ge0$ subject
+to $C\theta=\mathbf1_{3}$. Holding $\theta$ fixed, the second fits
+$S=\theta\theta^\top+\operatorname{blkdiag}(\Sigma_A,\Sigma_b)$,
+where the state and inflow covariance blocks have orders $9$ and $2$.
+The penalties are $\lambda\|\theta\|_2^2$ and $\lambda\|\T(S)\|_F^2$, respectively.
+We then project onto positive semidefinite blocks satisfying $CS=\mathbf1_{3}\theta^\top$
+by minimizing the Frobenius norm of the change in $\T(S)$.
+
+\textbf{Identification errors.}
+We measure relative errors in the 11 mean coefficients and the raw second-moment
+operator on the feasible feature subspace. With $\theta^\star$ and $\T^\star$
+denoting the true moments, the errors in percent are
+\[
+ 100\,\frac{\|\widehat\theta_t-\theta^\star\|_2}{\|\theta^\star\|_2},
+ \qquad
+ 100\,\frac{\|\widehat{\T}_t-\T^\star\|_F}{\|\T^\star\|_F}.
+\]
+For Xing MALS, we use the fitted mean and the projected second moment.
+
+\textbf{Training regret.}
+Let $J_{\pi,k}(t)$ be the cumulative stage cost of method $\pi$ over $t$ training
+transitions from initial state $k$. The true-moment oracle incurs cost $J^\star_{\pi,k}(t)$
+without exploration, using the same starts, disturbances and path lengths as $\pi$.
+We estimate regret per training step by
+\[
+ \frac{\widehat R_{t,\pi}}{t}
+ =\frac{1}{50t}\sum_{k=1}^{50}\bigl[J_{\pi,k}(t)-J^\star_{\pi,k}(t)\bigr].
+\]
+All three methods use one continuous path of $t$ steps per initial state.
+We include exploration costs for the adaptive controllers and the cost of the open-loop inputs for Xing MALS.
+
+\clearpage
+\textbf{Paired testing.}
+We draw 50 new initial states uniformly from $[0,10]^{5}$ and generate ten
+disturbance paths per state. At each checkpoint, we freeze the fitted models.
+All controllers, including the oracle, replan without exploration on the same 500 paths of 50 steps each.
+The mean cost per test step and the gap to the oracle are
+\[
+ \bar c=\frac{1}{500}\sum_{r=1}^{500}\frac{1}{50}
+ \sum_{i=0}^{49}\ell\bigl(x_r(i),u_r(i)\bigr),
+ \qquad
+ \text{Oracle MPC gap (\%)}=100\left(\frac{\bar c}{\bar c^\star}-1\right).
+\]
+The oracle's mean cost per step is $\bar c^\star\approx 612.64$.
+Standard errors for both test metrics are conditional on the 500 test paths.
+
+\textbf{Results.}
+Joint-moment MPC has the lowest mean test cost at all ten checkpoints
+(Table~\ref{tab:wheatstone-comparison} and Figure~\ref{fig:wheatstone-step-costs}).
+After 5,000 training steps, its mean cost per test step is $627.59$, or $2.44\%$ above
+the oracle's cost. This is $10.26\%$ below Mean-only MPC ($699.35$)
+and $1.34\%$ below Xing MALS ($636.13$).
+
+% Wheatstone bridge, comparison.csv, run aa2250824fdafdd3
+\begin{table}[!ht]
+\centering
+\caption{Wheatstone identification and control with $\lambda=10^{-3}$. Entries give the mean
+$\pm$ one standard error ($s/\sqrt{50}$) across training runs. A dash denotes a first-moment-only fit.}
+\label{tab:wheatstone-comparison}
+\vspace{3pt}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl*{5}{@{\extracolsep{\fill}\hspace{2\tabcolsep}}r@{\extracolsep{0pt}\,$\pm$\,}l}@{}}
+\toprule
+Training & & \multicolumn{2}{c}{First-moment} & \multicolumn{2}{c}{Second-moment}
+ & \multicolumn{2}{c}{Regret per step} & \multicolumn{2}{c}{Cost per step} & \multicolumn{2}{c}{Oracle MPC} \\
+steps & Method & \multicolumn{2}{c}{error (\%)} & \multicolumn{2}{c}{error (\%)}
+ & \multicolumn{2}{c}{during training} & \multicolumn{2}{c}{during testing} & \multicolumn{2}{c}{gap (\%)} \\
+\midrule
+\csname @@input\endcsname wheatstone_conserving_50train_50test_ridge_1e-3/table1_rows.tex
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+Mean-only MPC has the lowest mean training regret per step at 500 and 1,000 steps.
+Joint-moment MPC has the lowest mean regret from 1,500 steps onward.
+For Xing MALS, the oracle serves as the benchmark for the open-loop inputs
+during training and for the fitted MPC policy during testing.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{wheatstone_conserving_50train_50test_ridge_1e-3/figure2.pdf}
+\caption{Wheatstone training regret per step (top) and oracle MPC gap during testing
+(bottom) from Table~\ref{tab:wheatstone-comparison}. Bars show means across 50 training runs.
+Error bars indicate one standard error.}
+\label{fig:wheatstone-step-costs}
+\end{figure}
+
+\textbf{Reproducibility.}
+The training and test initial states use PCG64 seeds 2026121001 and 2026121700.
+For run $k=1,\ldots,50$, the first two child streams of NumPy's \texttt{SeedSequence}
+with seed $2026121100+k$ generate plant disturbances and exploration draws.
+For Xing MALS, seed 2026121600 sets the input schedule and seed $2026121600+k$
+generates the inputs for the open-loop path.
+Test path $(i,j)$ uses seed $202612170000+50i+j$ for $i=0,\ldots,49$ and $j=0,\ldots,9$.
+We use the first 50 steps of each 5,000-step test disturbance sequence.
+
+\begingroup\raggedright
+In \texttt{Codes/Wheatstone bridge}, run
+\texttt{python3 run\_plot.py comparison -{}-source run -{}-verify}
+to regenerate the data for Table~\ref{tab:wheatstone-comparison} and Figure~\ref{fig:wheatstone-step-costs}
+from the saved training runs.
+\par\endgroup
+
+\clearpage
+\section{Three-Source Yangtze River Delta Network}
+\subsection{Network Setup}\label{sec:yangtze-setup}
+The Yangtze River Delta network in Figure~\ref{fig:yangtze-network} has 38 junctions, 69 directed
+links and three sources. We use the link order in the network model.
+The state $x_j(t)$ is the load on link $j$. In the source order of Table~\ref{tab:yangtze-entry},
+$u_1(t),u_3(t)\in\Delta_2$ and $u_2(t)\in\Delta_1$. Each step lasts ten minutes.
+
+\begin{center}
+\refstepcounter{figure}\label{fig:yangtze-network}
+\resizebox{.88\linewidth}{!}{%
+\begin{tikzpicture}[x=.59pt,y=-.59pt,
+  junction/.style={VertexStyle,minimum size=9.8pt,inner sep=.25pt,line width=.72pt,font=\NetworkLabelFont},
+  road/.style={EdgeStyle,line width=1.08pt},
+  city/.style={font=\NetworkLabelFont,scale=1.1,inner sep=.7pt}]
+\foreach \id/\xx/\yy in {
+    1/278/115,2/368/63,3/368/99,4/298/194,5/459/21,6/382/189,
+    7/579/33,8/509/99,9/459/164,10/383/249,11/524/145,12/639/142,
+    13/579/163,14/543/216,15/433/269,16/633/209,17/586/266,18/485/360,
+    19/625/273,20/690/264,21/669/305,22/589/329,23/720/303,24/594/395,
+    25/509/480,26/756/300,27/726/355,28/680/475,29/579/520,30/719/552,
+    31/661/401,32/57/180,33/237/194,34/222/261,35/273/330,36/398/366,
+    37/166/211,38/217/130%
+} \node[junction] (v\id) at (\xx,\yy) {};
+\begin{scope}[on background layer]
+\foreach \tailnode/\headnode in {
+    1/33,1/38,2/1,3/2,4/1,4/33,4/34,5/2,6/3,6/4,7/5,
+    8/2,8/5,9/3,9/6,10/4,10/6,11/8,11/9,12/7,12/8,12/16,
+    13/11,13/14,14/9,14/11,14/15,15/10,16/13,16/17,16/19,17/14,18/15,
+    18/36,19/17,20/16,20/19,20/21,21/19,21/22,21/24,22/17,22/18,23/20,
+    23/21,24/18,24/22,24/25,24/29,25/18,25/36,26/20,26/23,26/27,27/21,
+    27/23,27/31,28/31,29/25,30/28,30/29,31/24,33/34,33/37,34/37,35/34,
+    36/35,37/32,38/32%
+} \draw[road] (v\tailnode) -- (v\headnode);
+\draw[road] (688,142) -- (v12);
+\draw[road] (804,300) -- (v26);
+\draw[road] (770,552) -- (v30);
+\draw[road] (v1) -- (232,69);
+\draw[road] (v32) -- (4,180);
+\draw[road] (v25) -- (473,516);
+\end{scope}
+\node[city,anchor=south] at (292,82) {Nanjing};
+\node[city,anchor=south] at (39,167) {Anhui};
+\node[city,anchor=east] at (493,480) {Hangzhou};
+\node[city,anchor=south west] at (644,134) {Nantong};
+\node[city,anchor=south east] at (812,285) {Shanghai};
+\node[city,anchor=south east] at (813,541) {Ningbo};
+\end{tikzpicture}%
+}\par
+{\small Figure~\thefigure: Yangtze River Delta network (adapted from \href{https://doi.org/10.1016/j.trc.2022.103781}{Li, Xie and Bao, 2022, Fig.~3}).}
+\end{center}
+
+\begingroup
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\intextsep}{6pt}
+\textbf{Dynamics.} With $u(t)=\col_s u_s(t)$ and $e_i$ the $i$th column of $I_{69}$,
+\[
+ x(t+1)=A(t)x(t)+B(t)u(t),\qquad B(t)=[b_1(t)E_1,b_2(t)E_2,b_3(t)E_3],
+\]
+\[
+ E_1=[e_{52},e_{53},e_{54}],\quad E_2=[e_{60},e_{61}],\quad
+ E_3=[e_{20},e_{21},e_{22}],\quad B^\star=\E[B(t)]=[10E_1,4E_2,2E_3].
+\]
+\textbf{Source inflows.} The pairs $(A(t),b(t))$ are i.i.d.\ over time.
+The inflows are uniform on the intervals in Table~\ref{tab:yangtze-entry},
+independent of one another and of $A(t)$.
+\[
+ b^\star=\E[b]=(10,4,2)^\top,\qquad C_b=\operatorname{Cov}(b)=\diag(4/3,1/12,1/12).
+\]
+
+\begin{table}[!ht]
+\centering
+\caption{Yangtze entry links and demand per ten-minute step.}
+\label{tab:yangtze-entry}
+\begin{tabular*}{.72\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+Source & Entry links & Demand support \\
+\midrule
+Shanghai & 52, 53, 54 & $[8,12]$ \\
+Ningbo & 60, 61 & $[3.5,4.5]$ \\
+Nantong & 20, 21, 22 & $[1.5,2.5]$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\par\endgroup
+
+\newpage
+\subsubsection{State Matrix Parameters}\label{sec:yangtze-matrix}
+The 189 nonzero entries of $A^\star=\E[A(t)]\in\R^{69\times69}$ are listed by column $j$,
+rounded to six decimal places. All other entries are zero.
+
+\begingroup
+\centering
+\fontsize{8}{8.4}\selectfont
+\renewcommand{\arraystretch}{1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rr*{4}{r@{\hspace{5pt}}r}@{}}
+\toprule
+$j$ & $A^\star_{jj}$ &
+\multicolumn{8}{c}{Nonzero transfers to downstream links}\\
+\cmidrule(l){3-10}
+& & $i$ & $A^\star_{ij}$ & $i$ & $A^\star_{ij}$ & $i$ & $A^\star_{ij}$ & $i$ & $A^\star_{ij}$\\
+\midrule
+1 & 0.727273 & 63 & 0.002727 & 64 & 0.270000 &  &  &  &  \\
+2 & 0.625000 & 69 & 0.375000 &  &  &  &  &  &  \\
+3 & 0.802083 & 1 & 0.000652 & 2 & 0.064591 &  &  &  &  \\
+4 & 0.318182 & 3 & 0.681818 &  &  &  &  &  &  \\
+5 & 0.799383 & 1 & 0.000661 & 2 & 0.065472 &  &  &  &  \\
+6 & 0.795597 & 63 & 0.002044 & 64 & 0.202358 &  &  &  &  \\
+7 & 0.814815 & 65 & 0.185185 &  &  &  &  &  &  \\
+8 & 0.779412 & 3 & 0.220588 &  &  &  &  &  &  \\
+9 & 0.741379 & 4 & 0.258621 &  &  &  &  &  &  \\
+10 & 0.764493 & 5 & 0.002368 & 6 & 0.001171 & 7 & 0.231968 &  &  \\
+\addlinespace[2pt]
+11 & 0.779412 & 8 & 0.220588 &  &  &  &  &  &  \\
+12 & 0.826007 & 3 & 0.173993 &  &  &  &  &  &  \\
+13 & 0.782609 & 8 & 0.217391 &  &  &  &  &  &  \\
+14 & 0.806911 & 4 & 0.193089 &  &  &  &  &  &  \\
+15 & 0.786036 & 9 & 0.002573 & 10 & 0.211391 &  &  &  &  \\
+16 & 0.816384 & 5 & 0.001846 & 6 & 0.000913 & 7 & 0.180856 &  &  \\
+17 & 0.651163 & 9 & 0.004195 & 10 & 0.344642 &  &  &  &  \\
+18 & 0.375000 & 12 & 0.618750 & 13 & 0.006250 &  &  &  &  \\
+19 & 0.727273 & 14 & 0.002978 & 15 & 0.269749 &  &  &  &  \\
+20 & 0.788732 & 11 & 0.211268 &  &  &  &  &  &  \\
+\addlinespace[2pt]
+21 & 0.809237 & 12 & 0.188855 & 13 & 0.001908 &  &  &  &  \\
+22 & 0.666667 & 29 & 0.002293 & 30 & 0.328854 & 31 & 0.002187 &  &  \\
+23 & 0.659091 & 18 & 0.256614 & 19 & 0.084295 &  &  &  &  \\
+24 & 0.700000 & 25 & 0.117168 & 26 & 0.094818 & 27 & 0.088014 &  &  \\
+25 & 0.736842 & 14 & 0.002874 & 15 & 0.260284 &  &  &  &  \\
+26 & 0.642857 & 18 & 0.268834 & 19 & 0.088309 &  &  &  &  \\
+27 & 0.797009 & 28 & 0.202991 &  &  &  &  &  &  \\
+28 & 0.693878 & 16 & 0.302716 & 17 & 0.003406 &  &  &  &  \\
+29 & 0.680851 & 23 & 0.316104 & 24 & 0.003045 &  &  &  &  \\
+30 & 0.634146 & 32 & 0.365854 &  &  &  &  &  &  \\
+\addlinespace[2pt]
+31 & 0.571429 & 35 & 0.428571 &  &  &  &  &  &  \\
+32 & 0.605263 & 25 & 0.154168 & 26 & 0.124760 & 27 & 0.115808 &  &  \\
+33 & 0.840686 & 28 & 0.159314 &  &  &  &  &  &  \\
+34 & 0.645390 & 67 & 0.354610 &  &  &  &  &  &  \\
+35 & 0.347826 & 32 & 0.652174 &  &  &  &  &  &  \\
+36 & 0.712121 & 29 & 0.001980 & 30 & 0.284010 & 31 & 0.001889 &  &  \\
+37 & 0.700000 & 35 & 0.300000 &  &  &  &  &  &  \\
+38 & 0.823232 & 39 & 0.062729 & 40 & 0.097621 & 41 & 0.016418 &  &  \\
+39 & 0.827257 & 35 & 0.172743 &  &  &  &  &  &  \\
+40 & 0.759752 & 42 & 0.002809 & 43 & 0.237439 &  &  &  &  \\
+\addlinespace[2pt]
+41 & 0.880589 & 46 & 0.000199 & 47 & 0.000240 & 48 & 0.117997 & 49 & 0.000974 \\
+42 & 0.681373 & 32 & 0.318627 &  &  &  &  &  &  \\
+43 & 0.791667 & 33 & 0.002507 & 34 & 0.205826 &  &  &  &  \\
+44 & 0.625000 & 36 & 0.002279 & 37 & 0.002243 & 38 & 0.370478 &  &  \\
+45 & 0.828431 & 39 & 0.060884 & 40 & 0.094749 & 41 & 0.015935 &  &  \\
+46 & 0.777778 & 33 & 0.002675 & 34 & 0.219548 &  &  &  &  \\
+47 & 0.714912 & 42 & 0.003333 & 43 & 0.281755 &  &  &  &  \\
+48 & 0.797009 & 50 & 0.000277 & 51 & 0.024589 &  &  &  &  \\
+49 & 0.802083 & 59 & 0.197917 &  &  &  &  &  &  \\
+50 & 0.847418 & 33 & 0.001836 & 34 & 0.150746 &  &  &  &  \\
+\addlinespace[2pt]
+51 & 0.849206 & 67 & 0.150794 &  &  &  &  &  &  \\
+52 & 0.883041 & 36 & 0.000711 & 37 & 0.000700 & 38 & 0.115549 &  &  \\
+53 & 0.770115 & 44 & 0.022599 & 45 & 0.207286 &  &  &  &  \\
+54 & 0.716981 & 55 & 0.001607 & 56 & 0.001478 & 57 & 0.279934 &  &  \\
+55 & 0.806548 & 39 & 0.116352 & 40 & 0.047208 & 41 & 0.029893 &  &  \\
+56 & 0.583333 & 44 & 0.078118 & 45 & 0.338548 &  &  &  &  \\
+57 & 0.750000 & 62 & 0.250000 &  &  &  &  &  &  \\
+58 & 0.673913 & 62 & 0.326087 &  &  &  &  &  &  \\
+59 & 0.683333 & 50 & 0.000432 & 51 & 0.038359 &  &  &  &  \\
+60 & 0.761905 & 58 & 0.238095 &  &  &  &  &  &  \\
+\addlinespace[2pt]
+61 & 0.818008 & 59 & 0.181992 &  &  &  &  &  &  \\
+62 & 0.566667 & 46 & 0.000723 & 47 & 0.000871 & 48 & 0.428203 & 49 & 0.003536 \\
+63 & 0.558824 & 65 & 0.441176 &  &  &  &  &  &  \\
+64 & 0.716981 & 68 & 0.283019 &  &  &  &  &  &  \\
+65 & 0.712644 & 68 & 0.287356 &  &  &  &  &  &  \\
+66 & 0.735450 & 65 & 0.264550 &  &  &  &  &  &  \\
+67 & 0.828179 & 66 & 0.171821 &  &  &  &  &  &  \\
+68 & 0.810606 &  &  &  &  &  &  &  &  \\
+69 & 0.868056 &  &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular*}\par
+\endgroup
+
+\newpage
+\begingroup
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{1pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\setlength{\parskip}{2pt}
+\subsubsection{Matrix Uncertainty}\label{sec:yangtze-uncertainty}
+\begin{equation}
+ A_{ij}(t)=A^\star_{ij}+[\delta_A(t)]_{ij},\qquad
+ [\delta_A(t)]_{ij}=\big(A^\star_{ij}-\mathbf 1_{\{i=j\}}\big)Z_{ij}(t).
+ \label{eq:yangtze-entrywise}
+\end{equation}
+With probability $0.10$, $Z(t)=0$. Otherwise, the entire network shares a mode
+$m\in\{0,1,2,3\}$ with conditional probabilities $p=(0.30,0.25,0.15,0.30)$, and
+\[
+ Z_{ij}(t)=g_{ij,m}\,r_j-1.
+\]
+The factor $r_j$ is a multiplicative disturbance to the fraction of traffic leaving link $j$
+in one step. For a fixed mode $m$, it scales all outflows from $j$ equally and preserves
+the turning ratios. The vector $r$ is independent of $m$, with $\E[r_j]=1$.
+
+On 24 links, the factors $r_j$ are nondecreasing functions of the same disturbance
+and are therefore positively correlated (Table~\ref{tab:yangtze-factors}).
+The factors on 38 other links are mutually independent and independent of this group.
+On the seven links $j\in\{38,39,40,41,45,52,53\}$, $r_j=1$ and only $m$ affects column $j$.
+\par\endgroup
+
+\begingroup
+\setlength{\intextsep}{3pt}
+\begin{table}[!ht]
+\centering
+\caption{Link disturbances $r_j$ and mode factors $g_{ij,m}$. Unlisted mode factors equal 1.}
+\label{tab:yangtze-factors}
+\footnotesize
+\renewcommand{\arraystretch}{1.03}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Support of $r_j$ & Probabilities & Links with shared disturbance & Links with independent disturbances\\
+\midrule
+$(13/20,1,6/5)$ & $(18/55,1/10,63/110)$ & None & $7,34,43,46,65,66,67,68$\\
+$(11/19,1,20/19)$ & $(0.10,0.10,0.80)$ & $27,36,48,49,59$ & $3,12,14,15,21,51,61,69$\\
+$(11/18,1,10/9)$ & $(0.20,0.10,0.70)$ & $19,23,24,25,26,29,30,$ & $1,2,4,8,9,11,13,17,$\\
+ & & $31,32,35,37,44,54,56,57$ & $18,20,22,28,58,60,63,64$\\
+$(7/13,1,16/13)$ & $(0.30,0.10,0.60)$ & $42,47,55,62$ & $5,6,10,16,33,50$\\
+\bottomrule
+\end{tabular*}
+\par\vspace{5pt}
+\renewcommand{\arraystretch}{1.00}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Entry indices $(i,j)$ (factors rounded to six decimals) & $g_{ij,0}$ & $g_{ij,1}$ & $g_{ij,2}$ & $g_{ij,3}$\\
+\midrule
+$(18,23),\ (18,26)$ & 1.315789 & 0.526316 & 0.526316 & 1.315789 \\
+$(19,23),\ (19,26)$ & 0.038664 & 2.442004 & 2.442004 & 0.038664 \\
+$(25,24),\ (25,32)$ & 0.017893 & 2.473161 & 2.473161 & 0.017893 \\
+$(26,24),\ (26,32)$ & 3.123818 & 0.089792 & 0.089792 & 0.089792 \\
+$(27,24),\ (27,32)$ & 0.019436 & 0.019436 & 0.019436 & 3.287982 \\
+\addlinespace[1pt]
+$(38,38),\ (45,45)$ & 0.571429 & 2.285714 & 0.571429 & 0.571429 \\
+$(39,38),\ (39,45)$ & 1.586143 & 0.168049 & 0.042012 & 1.586143 \\
+$(40,38),\ (40,45)$ & 0.004443 & 3.986671 & 0.004443 & 0.004443 \\
+$(41,38),\ (41,45)$ & 0.065742 & 0.262969 & 5.965417 & 0.065742 \\
+$(35,39),\ (39,39)$ & 1.608040 & 0.502513 & 1.608040 & 0.502513 \\
+\addlinespace[1pt]
+$(40,40),\ (42,40),\ (43,40)$ & 1.771218 & 0.369004 & 1.771218 & 0.369004 \\
+$(41,41),\ (46,41),\ (47,41),\ (48,41),\ (49,41)$ & 1.702128 & 0.425532 & 1.702128 & 0.425532 \\
+$(36,52),\ (37,52),\ (38,52),\ (52,52),\ (53,53)$ & 0.500000 & 2.500000 & 0.500000 & 0.500000 \\
+$(44,53)$ & 3.070281 & 0.232105 & 0.046421 & 0.046421 \\
+$(45,53)$ & 0.219780 & 2.747253 & 0.549451 & 0.549451 \\
+\addlinespace[1pt]
+$(39,55)$ & 1.637747 & 0.043379 & 0.043379 & 1.637747 \\
+$(40,55)$ & 0.017597 & 3.947210 & 0.017597 & 0.017597 \\
+$(41,55)$ & 0.069152 & 0.069152 & 6.274806 & 0.069152 \\
+$(44,56)$ & 3.219745 & 0.048681 & 0.048681 & 0.048681 \\
+$(45,56)$ & 0.487805 & 1.219512 & 1.219512 & 1.219512 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\endgroup
+
+\begingroup
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\subsubsection{MPC Parameters}\label{sec:yangtze-cost}
+The controller observes $x(t)$ and selects $u(t)$ before $A(t)$ and $b(t)$ are drawn.
+The stage and terminal costs are $\ell(x,u)=x^\top Qx+u^\top Ru$ and $x^\top P_f x$, respectively.
+\[
+ H=10\ (100\text{ minutes}),\quad Q=P_f=\diag(q_1,\ldots,q_{69}),\qquad R=\diag(50,50,50,8,8,2,2,2).
+\]
+The weights $q_j$ are 10 on links 7, 34, 40, 43, 46, 65, 66, 67 and 68, 4 on links 41 and 48,
+2.5 on links 36, 59 and 61, 2 on link 52, and 1 elsewhere.
+\newpage
+\subsection{Assumption Verification}\label{sec:yangtze-stability}
+\textbf{Assumption 1.}
+The pairs $(A(t),b(t))$ are i.i.d.\ over time. The support of $A(t)$ is finite,
+and the support of $b(t)$ is the product of the three closed intervals in
+Table~\ref{tab:yangtze-entry}. The exact factors in Section~\ref{sec:yangtze-uncertainty}
+satisfy $\sum_m p_m g_{ij,m}=1$ and $\E[r_j]=1$. Independence of $m$ and $r$
+gives $\E[\delta_A(t)]=0$. The nominal event has probability $0.10$.
+Since $b(t)$ is independent of $A(t)$ and its support contains $b^\star$,
+the compact joint support contains $(A^\star,b^\star)$. Evaluating
+\eqref{eq:yangtze-entrywise} for each mode and each possible $r_j$ gives $A_{ij}(t)\ge0$.
+The learner knows the entry matrices and the $69^2-189=4{,}572$ structural zeros
+of $A(t)$. All first and second moments involving these zeros vanish. The other
+moments and the joint support are unknown to the learner.
+
+\textbf{Assumption 2.} For a source with $k$ entry links, let $D_k=[I_{k-1},-\mathbf1_{k-1}]^\top$.
+Set
+$D=\operatorname{blkdiag}(D_3,D_2,D_3)$. Its five columns span the same
+tangent space as the orthonormal basis in (7) of the main paper. In increasing order
+of powers, form
+\[
+ \mathcal C_{14}=[B^\star D,\ A^\star B^\star D,\ldots,(A^\star)^{13}B^\star D]
+ \in\mathbb R^{69\times70}.
+\]
+Using the exact data in Section~\ref{app:checks}, we obtain a determinant of $1{,}475$ modulo the prime $65{,}521$
+for the first 69 columns of $\mathcal C_{14}$. All denominators
+are invertible modulo this prime, so the minor is nonzero over the reals.
+The controllability horizon $N_\ell=14$ is minimal since 13 steps give
+only 65 columns.
+
+\textbf{Assumption 3.1.} In topological link order, $A^\star$ is triangular.
+Its largest diagonal entry is on link 52.
+Using the unrounded entries of $A^\star$ gives
+\[
+ \rho(A^\star)=\max_j A^\star_{jj}=A^\star_{52,52}=\frac{151}{171}<1.
+\]
+\textbf{Assumption 3.2.} Corollary~\ref{cor:oracle} in Appendix~\ref{app:oracle} gives
+$C_{\rm st}=80$ and $\rho_{\rm st}=0.98$.
+
+\par\endgroup
+\begingroup
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\subsection{Ablation Study}\label{sec:yangtze-ablation}
+We assess how flow conservation and network structure affect the accuracy of
+first- and second-moment estimates on the Yangtze River Delta network.
+
+\textbf{Joint-moment estimator.}
+Let $c(i)\in\R^{192}$ collect the 189 allowed entries of $A(i)$ in column-major order
+and the three source inflows. Write $\theta^\star=\E[c(i)]$ and $S^\star=\E[c(i)c(i)^\top]$.
+For the 63 links ending at junctions without external exits, $C$ gives the
+corresponding column sums of $A(i)$. Since $Cc(i)=\mathbf1_{63}$, we impose
+\[
+ C\theta=\mathbf1_{63},\qquad CS=\mathbf1_{63}\theta^\top
+\]
+in \eqref{eq:fit}. We define $F_i$ and $y_i$ as in Section~\ref{sec:wheatstone-ablation}
+with $d_i=\sqrt{4+\|x(i)\|_2^2}$. The first column of $\tilde O$ is the normalized
+vector of uniform source splits. The remaining columns are the orthonormal
+simplex tangents in source order.
+
+\textbf{Ablation groups.}
+Group~(i) imposes both flow conservation and network structure.
+Group~(ii) uses conservation only, group~(iii) uses structure only, and group~(iv) uses neither.
+The structured fits set forbidden transfers to zero and use one demand coefficient per source.
+All four groups require nonnegative means for the entries of $A$ and $B$ and
+a positive semidefinite moment matrix, with $\lambda=10^{-4}$.
+
+\textbf{Training data.}
+We use 50 Joint-moment MPC trajectories of 20,000 steps each from
+Section~\ref{sec:yangtze-iid-learning}, with $N_{\rm blklen}=70$. At each checkpoint
+$t=2{,}000,4{,}000,\ldots,20{,}000$, group~(i) uses the saved online estimate.
+We refit groups~(ii)--(iv) on the same first $t$ transitions of each trajectory.
+
+\textbf{Error metrics.}
+We report relative errors as percentages. For the first moment, we use
+\[
+ \|[A,B\tilde O]\|_W^2=\|A\|_F^2+\|B\tilde O W^{1/2}\|_F^2,\qquad
+ W=\tfrac1{62}\diag(35,26,26,47,26,26).
+\]
+For structured fits, this equals the Euclidean norm of the 192 coefficients.
+Groups~(ii) and~(iv) also use this weighted norm in the first-moment penalty.
+For the raw second-moment operator $\T$, we use the Frobenius norm.
+
+\par\endgroup
+\newpage
+\textbf{Results.}
+Group~(i) has the lowest mean error for both moments at all ten checkpoints
+(Table~\ref{tab:yangtze-ablation} and Figure~\ref{fig:yangtze-ablation}).
+Both mean errors decrease at each checkpoint in all four groups.
+At 20,000 steps, adding structure to group~(ii) reduces the first- and
+second-moment errors by 18.95 and 39.71 percentage points, respectively.
+Adding conservation to group~(iii) reduces them by 4.69 and 7.56 percentage points.
+
+% Yangtze identification ablation, 70-step exploration blocks. Source Yangtze_ablation_comparison.csv (run 06a1a163621077c8).
+
+\begingroup
+\setlength{\intextsep}{6pt}
+\begin{table}[!ht]
+\centering
+\caption{Yangtze identification ablation. Entries give the mean $\pm$ one standard error ($s/\sqrt{50}$).
+The differences reported in the text use unrounded means.}
+\label{tab:yangtze-ablation}
+\vspace{3pt}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}r*{8}{@{\extracolsep{\fill}\hspace{2\tabcolsep}}r@{\extracolsep{0pt}\,$\pm$\,}l}@{}}
+\toprule
+ & \multicolumn{8}{c}{First-moment error (\%)} & \multicolumn{8}{c}{Second-moment error (\%)} \\
+\cmidrule(lr){2-9}\cmidrule(l){10-17}
+Steps & \multicolumn{2}{c}{(i)} & \multicolumn{2}{c}{(ii)}
+ & \multicolumn{2}{c}{(iii)} & \multicolumn{2}{c}{(iv)}
+ & \multicolumn{2}{c}{(i)} & \multicolumn{2}{c}{(ii)}
+ & \multicolumn{2}{c}{(iii)} & \multicolumn{2}{c}{(iv)} \\
+\midrule
+\csname @@input\endcsname yangtze_block70/results/runs/06a1a163621077c8/ablation/prefixes/table_rows.tex
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{yangtze_block70/results/runs/06a1a163621077c8/ablation/prefixes/table_4a_yangtze_ablation_bars_panels.pdf}
+\caption{Yangtze identification errors from Table~\ref{tab:yangtze-ablation}.
+Bars show means across 50 trajectories. Error bars indicate one standard error.
+Both vertical axes start at zero.}
+\label{fig:yangtze-ablation}
+\end{figure}
+\par\endgroup
+
+\clearpage
+\subsection{Control Comparison}\label{sec:yangtze-iid-learning}
+We compare Mean-only MPC, Xing MALS and Joint-moment MPC on the Yangtze River Delta network
+using the MPC parameters in Section~\ref{sec:yangtze-cost}.
+
+\textbf{Methods.}
+All three methods impose flow conservation, use the known network structure
+and set $\lambda=10^{-4}$. Mean-only MPC retains only the first-moment terms
+in \eqref{eq:fit}, subject to $\theta\ge0$ and $C\theta=\mathbf1_{63}$.
+\hyperlink{yangtze-xing-fit}{Xing MALS} estimates the two moments in separate stages.
+Joint-moment MPC uses the estimator from group~(i) in Section~\ref{sec:yangtze-ablation}.
+
+\textbf{Paired MPC training.}
+We draw 50 independent initial states uniformly from $[0,10]^{69}$.
+From each state, Mean-only MPC and Joint-moment MPC run for 20,000 steps
+with the same plant disturbances and exploration draws. Both start with equal
+splits before exploration and refit their models by ADMM after each transition
+(Algorithm~1 of the main paper). Each block of $N_{\rm blklen}=70$ steps starting at $s$ is
+exploratory with probability $(1+s/200)^{-1/3}$. During exploration, each source
+mixes its MPC split equally with a fresh independent uniform draw from its
+simplex at every step. We report results at $t=2{,}000,4{,}000,\ldots,20{,}000$ training steps.
+
+\textbf{Xing MALS training.}
+From each of the same 50 initial states, we collect ten independent 2,000-step
+open-loop trajectories under a common input schedule. At each step, we draw
+the three sources' split vectors independently from Dirichlet distributions.
+The input schedule repeats every 50 steps. For each source and each step of
+the schedule, the mean is uniform on the simplex restricted to shares of at
+least $0.1$ per entry. The concentration is log-uniform on $[0.5,5]$. At budget $t$, we fit one model per initial state
+using the first $t/10$ transitions of each trajectory.
+
+\hypertarget{yangtze-xing-fit}{\textbf{Xing MALS estimation.}}
+We adapt the multiple-trajectory averaging least squares (MALS)
+method of Xing et al.\ as in Section~\ref{sec:comparison}. At step $q$, we average $x_q$ and $x_qx_q^\top$ over the ten trajectories
+from the same initial state. The scheduled input law gives the first and
+second moments of the source splits. The second regression uses the product
+of the sample state mean and the transposed input mean.
+
+Both regressions use unnormalized moments. The first fits $\theta\ge0$ subject
+to $C\theta=\mathbf1_{63}$. Holding $\theta$ fixed, the second fits
+$S=\theta\theta^\top+\operatorname{blkdiag}(\Sigma_A,\Sigma_b)$,
+where the state and inflow covariance blocks have orders $189$ and $3$.
+The penalties are $\lambda\|\theta\|_2^2$ and $\lambda\|\T(S)\|_F^2$, respectively.
+We then project onto positive semidefinite blocks satisfying $CS=\mathbf1_{63}\theta^\top$
+by minimizing the Frobenius norm of the change in $\T(S)$.
+
+\textbf{Identification errors.}
+We measure relative errors in the 192 mean coefficients and the raw second-moment
+operator on the feasible feature subspace. With $\theta^\star$ and $\T^\star$
+denoting the true moments, the errors in percent are
+\[
+ 100\,\frac{\|\widehat\theta_t-\theta^\star\|_2}{\|\theta^\star\|_2},
+ \qquad
+ 100\,\frac{\|\widehat{\T}_t-\T^\star\|_F}{\|\T^\star\|_F}.
+\]
+For Xing MALS, we use the fitted mean and the projected second moment.
+
+\textbf{Training regret.}
+Let $J_{\pi,k}(t)$ be the cumulative stage cost of method $\pi$ over $t$ training
+transitions from initial state $k$. The true-moment oracle incurs cost $J^\star_{\pi,k}(t)$
+without exploration, using the same starts, disturbances and path lengths as $\pi$.
+We estimate regret per training step by
+\[
+ \frac{\widehat R_{t,\pi}}{t}
+ =\frac{1}{50t}\sum_{k=1}^{50}\bigl[J_{\pi,k}(t)-J^\star_{\pi,k}(t)\bigr].
+\]
+For each adaptive controller, we use one $t$-step path and include exploration costs.
+For Xing MALS, we sum the open-loop and oracle costs separately over ten paths of $t/10$
+steps each, restarting both systems from the same initial state on each path.
+
+\clearpage
+\textbf{Paired testing.}
+We draw 50 new initial states uniformly from $[0,10]^{69}$ and generate ten
+disturbance paths per state. At each checkpoint, we freeze the fitted models.
+All controllers, including the oracle, replan without exploration on the same 500 paths of 100 steps each.
+The mean cost per test step and the gap to the oracle are
+\[
+ \bar c=\frac{1}{500}\sum_{r=1}^{500}\frac{1}{100}
+ \sum_{i=0}^{99}\ell\bigl(x_r(i),u_r(i)\bigr),
+ \qquad
+ \text{Oracle MPC gap (\%)}=100\left(\frac{\bar c}{\bar c^\star}-1\right).
+\]
+The oracle's mean cost per step is $\bar c^\star\approx 28{,}897.02$.
+Standard errors for both test metrics are conditional on the 500 test paths.
+
+\textbf{Results.}
+Joint-moment MPC has the lowest mean test cost at all ten checkpoints
+(Table~\ref{tab:yangtze-comparison} and Figure~\ref{fig:yangtze-learning}).
+After 20,000 training steps, its mean cost per test step is $29{,}004.92$, or $0.37\%$ above
+the oracle's cost. This is $11.18\%$ below Mean-only MPC ($32{,}656.11$)
+and $11.52\%$ below Xing MALS ($32{,}782.00$).
+
+% Yangtze_MPC_comparison.csv, run 06a1a163621077c8
+\begin{table}[!ht]
+\centering
+\caption{Yangtze identification and control with $\lambda=10^{-4}$. Entries give the mean
+$\pm$ one standard error ($s/\sqrt{50}$) across training runs. A dash denotes a first-moment-only fit.}
+\label{tab:yangtze-comparison}
+\vspace{3pt}
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rl*{5}{@{\extracolsep{\fill}\hspace{2\tabcolsep}}r@{\extracolsep{0pt}\,$\pm$\,}l}@{}}
+\toprule
+Training & & \multicolumn{2}{c}{First-moment} & \multicolumn{2}{c}{Second-moment}
+ & \multicolumn{2}{c}{Regret per step} & \multicolumn{2}{c}{Cost per step} & \multicolumn{2}{c}{Oracle MPC} \\
+steps & Method & \multicolumn{2}{c}{error (\%)} & \multicolumn{2}{c}{error (\%)}
+ & \multicolumn{2}{c}{during training} & \multicolumn{2}{c}{during testing} & \multicolumn{2}{c}{gap (\%)} \\
+\midrule
+\csname @@input\endcsname yangtze_block70/yangtze_iid_conserving_100step_test_20000train/table4_rows.tex
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+Joint-moment MPC has the lowest mean training regret per step at all ten checkpoints.
+Its mean regret per step falls from $2{,}626.95$ at 2,000 steps to $1{,}241.79$ at 20,000 steps.
+For Xing MALS, the oracle serves as the benchmark for the open-loop inputs
+during training and for the fitted MPC policy during testing.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{yangtze_block70/yangtze_iid_conserving_100step_test_20000train/figure4.pdf}
+\caption{Yangtze training regret per step (top) and oracle MPC gap during testing
+(bottom) from Table~\ref{tab:yangtze-comparison}. Bars show means across 50 training runs.
+Error bars indicate one standard error.}
+\label{fig:yangtze-learning}
+\end{figure}
+
+\textbf{Reproducibility.}
+The training and test initial states use PCG64 seeds 2026121001 and 2026121700.
+For run $k=1,\ldots,50$, the first two child streams of NumPy's \texttt{SeedSequence}
+with seed $2026121100+k$ generate plant disturbances and exploration draws.
+For Xing MALS, seed 2026121600 sets the input schedule and seed $2026121600+k$
+generates the inputs for the first of the ten paths.
+Test path $(i,j)$ uses seed $202612170000+50i+j$ for $i=0,\ldots,49$ and $j=0,\ldots,9$.
+For each additional Xing MALS path, we derive the plant and input seeds from
+the corresponding first-path seeds and the path index using \texttt{SeedSequence}.
+
+\begingroup\raggedright
+In \texttt{Codes/Yangtze river delta}, run
+\texttt{python3 run\_plot.py comparison -{}-source run -{}-verify}
+to regenerate the data for Table~\ref{tab:yangtze-comparison} and Figure~\ref{fig:yangtze-learning}
+from the saved training runs.
+\par\endgroup
+
+\clearpage
+\appendix
+\section{Verifying Assumption 3.2 for the Oracle MPC Policy}\label{app:oracle}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{A.\arabic{equation}}
+\renewcommand{\theHequation}{appendix.A.\arabic{equation}}
+Under the same disturbances, different initial states can lead to different
+active constraints in the oracle MPC problem. We first certify contraction
+on each affine piece of the optimal plan and then extend the bound across
+changes in the active constraints.
+
+\subsection{A Finite Family of Matrix Inequalities}\label{app:criterion}
+Consider $x^+=Ax+Bu$, with $B=[b_1E_1,\ldots,b_SE_S]$. The pairs $(A,B)$
+are i.i.d.\ over time, have finite second moments and preserve nonnegative states
+for feasible inputs. The oracle observes $x$ before the current draw and minimizes
+the true expected quadratic cost over $H$ open-loop splits.
+For source $s$ with $k_s$ entries and $b^\star_s=\E b_s>0$, let $e_{k_s}$ be the last column
+of $I_{k_s}$. With $D_{k_s}$ from Section~\ref{sec:yangtze-stability}, write
+\[
+ u_{h,s}=e_{k_s}+(b^\star_s)^{-1}D_{k_s}v_{h,s}\in\Delta_{k_s-1},
+ \qquad h=0,\ldots,H-1.
+\]
+Stack the blocks $v_g$, $g=(h,s)$, in time order into $v\in\R^p$,
+$p=H\sum_s(k_s-1)$. Their feasible set $\mathcal V$ is a fixed product of
+scaled simplices. Write the optimal plan and the applied split as
+\begin{equation}
+ v^\star(x)=\arg\min_{v\in\mathcal V}
+ \big\{\tfrac12v^\top Kv+(Fx+c)^\top v\big\},\qquad
+ \pi^\star(x)=u^{\rm base}+Jv^\star(x).
+ \label{eq:ap-qp}
+\end{equation}
+Here $Kv+Fx+c$ is half the gradient of the expected cost with respect to $v$.
+Let $u^{\rm base}=\col_s e_{k_s}$ and $T=\operatorname{blkdiag}_s(D_{k_s}/b^\star_s)$.
+The matrix $J=[T,0]$ converts the first-step nominal flows into split increments. Put $N=[A,BJ]$, $Y=[0,I_p]$, $n=\dim x$ and
+$\sym(M)=(M+M^\top)/2$.
+
+\textbf{Face cases.} For a nonempty support $I$ of $u_g$, the face tangent in
+$v_g$ coordinates is $\{r:(D_{k_s}r)_i=0\ \text{for }i\notin I\}$.
+A case $q$ specifies this space for some blocks and leaves the rest unrestricted.
+Let $V_q$ collect embedded bases of the specified spaces and $U_q$ select all
+coordinates of the unrestricted blocks. For a state direction $a$ and free
+coordinates $z$, define the following map, suppressing $q$ on $U,V$.
+\begin{equation}
+ Z_q\binom{a}{z}=\binom{a}{d},\qquad
+ d=Uz-V(V^\top K V)^{-1}V^\top(Fa+KUz).
+ \label{eq:ap-elim}
+\end{equation}
+Omit the second term when $V$ has no columns. If the case fixes all first-step
+tangents to zero, use $Z_q a=\col(a,0)$ for the test. Only the state block
+matters in this case because the applied split is constant on the face.
+
+\begin{proposition}[Common quadratic certificate]\label{prop:oracle}
+Suppose $K=K^\top\succ0$ and the cases cover every tuple of face tangents.
+Let $0<\rho<1$ and $0\prec\alpha I\preceq P\preceq\beta I$ with the same $P$
+for all cases. For each $q$, let $L_q=\operatorname{blkdiag}_g(\lambda_{qg}I_{k_s-1})$
+with $\lambda_{qg}\ge0$ and $\lambda_{qg}=0$ on specified blocks.
+Suppose every case satisfies
+\begin{equation}
+ Z_q^\top\!\left[
+ \diag(\rho P,0_{p\times p})-\E[N^\top P N]
+ +\sym\!\big(Y^\top L_q[F,K]\big)\right]Z_q\succeq0 .
+ \label{eq:ap-test}
+\end{equation}
+Let $x^\star(t;x)$ denote the state at time $t$ under $\pi^\star$ from initial state $x$.
+For all $x,y\ge0$ and integers $t\ge0$, with the same draws for both trajectories,
+\begin{equation}
+ \E\|x^\star(t;x)-x^\star(t;y)\|_2^2
+ \le (\beta/\alpha)\rho^t\|x-y\|_2^2 .
+ \label{eq:ap-conclusion}
+\end{equation}
+Thus Assumption~3.2 holds with $C_{\rm st}=\lceil\beta/\alpha\rceil$
+and $\rho_{\rm st}=\rho$.
+\end{proposition}
+
+For fixed $\rho$, \eqref{eq:ap-test} is a linear matrix inequality (LMI)
+in $P$ and the multipliers. The maps $Z_q$ depend only on the oracle QP and the
+selected tangents. The test does not require sampled trajectories.
+
+\clearpage
+\begin{proof}[Proof of Proposition~\ref{prop:oracle}]
+We establish a one-step inequality in the metric $P$.
+
+\textbf{1. Restrict the plan to a state segment.}
+Fix $a=x-y$ and let $x_\tau=y+\tau a$ for $0\le\tau\le1$.
+The feasible set is compact and $K\succ0$, so the minimizer is unique
+and continuous in $x$. Indeed, along a convergent sequence of states,
+every limit point of the plans minimizes the limiting objective because the objective
+is continuous and the feasible set is fixed.
+
+At each state, the minimizer lies in the relative interior of its minimal
+product face. Small perturbations of either sign along that face are feasible.
+The gradient is therefore orthogonal to its tangent space, and the plan
+also minimizes the quadratic on the affine hull of the face. If the hull is
+$v_0+\operatorname{range}W$ with $W$ of full column rank, that minimizer is
+\[
+ v_0-W(W^\top KW)^{-1}W^\top(Kv_0+Fx_\tau+c).
+\]
+For a vertex it is simply $v_0$. These finitely many affine functions of $\tau$
+can switch only at intersections, after identical functions have been merged.
+Continuity thus gives a finite subdivision into affine pieces. On each open
+piece the split coordinates are affine and nonnegative, so each is either
+positive throughout or identically zero. The minimal face is constant there.
+
+\textbf{2. Certify one affine piece.}
+Write $d=\frac{d}{d\tau}v^\star(x_\tau)$ on this piece.
+For every group $g$, $d_g$ lies in its face tangent. For any vector $r$ in
+that tangent, differentiating restricted stationarity gives
+\begin{equation}
+ r^\top(Kv^\star(x_\tau)+Fx_\tau+c)_g=0
+ \quad\Longrightarrow\quad r^\top(Kd+Fa)_g=0 .
+ \label{eq:ap-stationary}
+\end{equation}
+Choose a case covering these tangents. If it fixes every first-step tangent to zero,
+then $Jd=0$ even if later blocks of $d$ are nonzero. In this case
+\eqref{eq:ap-test} reduces to $\rho P-\E[A^\top PA]\succeq0$.
+Otherwise, write $d=Vh+Uz$. Solving $V^\top(Kd+Fa)=0$ for $h$ gives
+\eqref{eq:ap-elim} since $K\succ0$. On each unrestricted block, take $r=d_g$
+in \eqref{eq:ap-stationary}. Thus $d^\top L_q(Kd+Fa)=0$, so the multiplier
+term vanishes in \eqref{eq:ap-test}. In either case we obtain
+\begin{equation}
+ \E\|Aa+BJd\|_P^2\le\rho\|a\|_P^2,\qquad
+ \|w\|_P^2=w^\top Pw .
+ \label{eq:ap-local}
+\end{equation}
+
+\textbf{3. Pass to arbitrary states.}
+Let $\theta_j$ and $d_j$ denote the lengths in $\tau$ and the slopes of the
+pieces. Continuity gives $v^\star(x)-v^\star(y)=\sum_j\theta_jd_j$ and
+$\sum_j\theta_j=1$. For a common draw define $f(x)=Ax+B\pi^\star(x)$.
+Convexity of the squared $P$-norm and \eqref{eq:ap-local} give
+\[
+ \E\|f(x)-f(y)\|_P^2
+ =\E\Big\|\sum_j\theta_j(Aa+BJd_j)\Big\|_P^2
+ \le\sum_j\theta_j\E\|Aa+BJd_j\|_P^2
+ \le\rho\|x-y\|_P^2 .
+\]
+
+\textbf{4. Iterate under common noise.}
+Let $\Delta_t=x^\star(t;x)-x^\star(t;y)$ and let $\mathcal F_t$ be the $\sigma$-field
+generated by the initial states and all draws before time $t$. The two current
+states are $\mathcal F_t$-measurable and the next draw is independent of
+$\mathcal F_t$. Hence $\E[\|\Delta_{t+1}\|_P^2\mid\mathcal F_t]\le
+\rho\|\Delta_t\|_P^2$. Iteration gives $\E\|\Delta_t\|_P^2\le
+\rho^t\|x-y\|_P^2$. Applying the two bounds on $P$ proves
+\eqref{eq:ap-conclusion}.
+\end{proof}
+
+\textbf{The unrestricted case.}
+When $Z_q=I$, set $a=x-y$ and $d=v^\star(x)-v^\star(y)$.
+The feasible set is a product, so replacing only block $g$ by its value
+at the other optimum gives a feasible competitor at each state.
+Adding the two first-order optimality inequalities yields
+\[
+ d_g^\top\big[(Kv^\star(x)+Fx+c)_g-(Kv^\star(y)+Fy+c)_g\big]
+ = d_g^\top(Kd+Fa)_g\le0 .
+\]
+Thus $d^\top L_q(Kd+Fa)\le0$. Dropping this nonpositive term from the
+quadratic form in \eqref{eq:ap-test} gives the one-step bound.
+For the Wheatstone bridge, $H=5$ and $\mathcal V=([0,2]\times[0,4])^5$.
+One unrestricted case tests all $2^{10}$ tangent tuples at once.
+
+\clearpage
+\subsection{Verification of the Two Certificates}\label{app:checks}
+\textbf{Construction of the oracle.}
+In both models, $A$ and $B$ are independent within each step. Write
+$A^\star=\E A$, $B^\star=\E B$, $\mathcal A(W)=\E[A^\top W A]$ and
+$\mathcal B(W)=\E[B^\top W B]$. Set $W_H=P_f$ and $W_h=Q+\mathcal A(W_{h+1})$ for $h=H-1,\ldots,0$.
+In physical split coordinates, the cost blocks are
+\begin{align*}
+ \widehat K_{hh}&=R+\mathcal B(W_{h+1}),&
+ \widehat F_h&=(B^\star)^\top W_{h+1}(A^\star)^{h+1},\\
+ \widehat K_{hj}&=(B^\star)^\top W_{h+1}(A^\star)^{h-j}B^\star \quad(j<h),&
+ \widehat K_{jh}&=\widehat K_{hj}^\top .
+\end{align*}
+Indeed, $W_{h+1}$ accumulates all subsequent quadratic state costs.
+Cross terms with earlier inputs use the mean transition between their
+injection times by independence. With $T_H=I_H\otimes T$, substitution gives
+$K=T_H^\top\widehat K T_H$, $F=T_H^\top\widehat F$ and
+$c=T_H^\top\widehat K(\mathbf1_H\otimes u^{\rm base})$.
+The same moments give
+\[
+ \E[N^\top PN]=
+ \begin{bmatrix}
+ \mathcal A(P)& (A^\star)^\top P B^\star J\\
+ J^\top (B^\star)^\top P A^\star&J^\top\mathcal B(P)J
+ \end{bmatrix}.
+\]
+In particular, $\mathcal B(P)$ uses the full second moment of the demands,
+including the shared fluctuation in \eqref{eq:infl}.
+
+\textbf{Wheatstone bridge.}
+Here $R=0$, $p=10$ and $BJ=[G\diag(b_1/2,b_2/4),0_{5\times8}]$.
+The checker uses $\E\xi^2=63/2000$ and the demand covariance in
+\eqref{eq:infl} to form the two moment operators.
+
+\textbf{Yangtze matrix moments.}
+Outside the nominal event, the 24 correlated factors in Table~\ref{tab:yangtze-factors}
+have five joint outcomes. In componentwise nondecreasing order, their conditional
+probabilities are $0.1,0.1,0.1,0.1,0.6$. Combining these outcomes with the four
+modes and adding the nominal event gives $1+4\cdot5=21$ events.
+For each event $k$, let $A_k=\E[A\mid k]$. Outside the nominal event, set
+$\eta_j=r_j-1$ for the 38 links with independent disturbances. Set $\eta_j=0$ for all
+other columns and on the nominal event. Then \eqref{eq:yangtze-entrywise} gives
+$A=A_k+(A_k-I)\diag(\eta)$. The $\eta_j$ are conditionally independent and
+centered. With $c_{kj}=(A_k-I)e_j$ and $\sigma_{kj}^2=\E[\eta_j^2\mid k]$,
+\begin{equation}
+ \E[A^\top P A\mid k]=A_k^\top P A_k+
+ \diag_{j=1}^{69}\!\left(\sigma_{kj}^2 c_{kj}^\top P c_{kj}\right).
+ \label{eq:yangtze-pullback}
+\end{equation}
+The export retains eight cumulative probability thresholds, including
+duplicates, giving $1+4\cdot9=37$ rows. In exact arithmetic, eight rows have
+zero probability. Rounding gives them positive weights below $10^{-16}$ in
+the export. Merging repeated outcomes in the remaining 29 rows gives the 21
+events above. The checker uses exact fractions to verify the mean, the marginal
+distributions and the enclosures of radius $10^{-14}$ for nonzero exported
+coefficients, support values and probabilities. Structural zeros remain exact.
+
+\textbf{Search and verification.}
+For $n+p\le64$, the code first tries the unrestricted LMI with
+Clarabel if available. Otherwise, or if that attempt fails, it uses L-BFGS-B
+to search for a certificate and refines selected cases. Each split enumerates the distinct tangents of
+one more block. For $k$ entries there are $2^k-k$ tangents because the $k$
+singleton supports all give the zero space. The checker tests pairwise
+disjointness and sums the numbers of tuples represented by the cases.
+
+The search proposes $P$ and the multipliers. The 160-bit interval check reconstructs the moments, $K$, $F$ and the restricted
+matrices from the models. It treats stored binary witness entries as exact
+dyadic rationals. To certify a symmetric matrix $D\succ\delta I$, it uses
+a numerical factor $L$ and checks, with outward enclosures, that $R_D=D-LL^\top$
+satisfies
+\[
+ (R_D)_{ii}>\delta+\sum_{j\ne i}|(R_D)_{ij}|\qquad\text{for every }i .
+\]
+Strict diagonal dominance gives $R_D-\delta I\succ0$, and $LL^\top\succeq0$.
+This test applies to $K$, both metric bounds and every required slack.
+
+\newpage
+\begin{corollary}[The two experimental networks]\label{cor:oracle}
+Assumption~3.2 holds at $\rho_{\rm st}=49/50$ with $C_{\rm st}=14$ on
+the Wheatstone bridge and $C_{\rm st}=80$ on the Yangtze network.
+\end{corollary}
+\begin{proof}
+The verified bounds below use $\alpha I\prec P\prec\beta I$.
+Each slack matrix in \eqref{eq:ap-test}
+strictly exceeds $\delta I$ in its case coordinates, including the state-only case.
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Network & $n+p$ & Tangent tuples & Cases & $\alpha$ & $\beta$ & $\delta$ \\
+\midrule
+Wheatstone & 15 & $2^{10}$ & 1 & 1.27 & 17.60 & 0.25\\
+Yangtze    & 119 & $50^{10}$ & 170 & 1 & 80 & 0.0013\\
+\bottomrule
+\end{tabular}
+\end{center}
+For Wheatstone, the single case leaves all ten blocks unrestricted.
+For Yangtze, the three sources have $3,2,3$ entries, so $p=10(2+1+2)=50$.
+There are $5\cdot2\cdot5=50$ tangent tuples per step. Of the 50 first-step
+tuples, 20 need no further split. For each of the other 30, the checker
+specifies one of the five tangents of source~1 at the second step.
+The resulting $20+30\cdot5=170$ cases are disjoint and cover
+\[
+ 20\cdot50^9+150\cdot(50^9/5)=50^{10}
+\]
+tuples. The case with three zero first-step tangents uses only the state
+block. The other 169 use the projected test in \eqref{eq:ap-test}.
+
+Both $K$ matrices passed the strict positivity test. Proposition~\ref{prop:oracle}
+therefore gives $\rho_{\rm st}=49/50$ and the bounds
+$\lceil17.60/1.27\rceil=14$ and $\lceil80/1\rceil=80$, respectively.
+\end{proof}
+
+\textbf{Reproducibility.}
+The directory \texttt{yangtze\_nominal/} in the source archive contains the data
+for the Yangtze network.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Contents \\
+\midrule
+\texttt{A\_star\_rational.csv} & Exact nonzero entries of $A^\star$ \\
+\texttt{b\_star\_demand.csv} & Source means $b^\star$ \\
+\texttt{joint\_law.json} & Joint distribution of the state matrix \\
+\texttt{entry\_pmf.csv} & Marginal distributions of its entries \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+To install the dependencies and verify both saved certificates, run the following
+commands from the root of the extracted source archive.
+\begin{quote}
+\small\ttfamily
+python3 -m pip install -r verification/requirements.txt\\
+python3 verification/replay.py
+\end{quote}
+To repeat the search, extract \texttt{Numerical\_experiment\_codes.zip} and run
+the following command from either network's directory.
+\begin{quote}
+\small\ttfamily
+python3 run\_assumption\_verification.py -{}-high-precision
+\end{quote}
+If the search or interval check fails, stability remains undecided by this test.
+
+\end{document}
