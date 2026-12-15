@@ -1,0 +1,9 @@
+# Shared runtime for Python 3.10 or later.
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.6
+# Global LMI for small networks and optional interval verification.
+cvxpy>=1.6,<2
+clarabel>=0.10
+python-flint>=0.9
+# The default ablation uses NumPy. PyTorch is optional for --device.
